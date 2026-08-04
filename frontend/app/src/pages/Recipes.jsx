@@ -1,8 +1,11 @@
-import "../styles/Recipes.css";
 import RecipeCard from "../components/RecipeCard";
 import AddRecipeModal from "../components/AddRecipeModal";
 import { useState, useEffect } from "react";
 import { API_URL } from "../api/api.js";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ChefHat, Plus } from "lucide-react";
+import { toast } from "sonner";
 
 function Recipes() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -10,10 +13,20 @@ function Recipes() {
   const [search, setSearch] = useState("");
 
   async function fetchRecipes() {
-    const response = await fetch(`${API_URL}/recipes/`);
-    const data = await response.json();
+    try {
+      const response = await fetch(`${API_URL}/recipes/`);
 
-    setRecipes(data);
+      if (!response.ok) {
+        throw new Error("Failed to fetch recipes.");
+      }
+
+      const data = await response.json();
+
+      setRecipes(data);
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to load recipes.");
+    }
   }
 
   useEffect(() => {
@@ -25,37 +38,46 @@ function Recipes() {
 
     return (
       recipe.title.toLowerCase().includes(searchText) ||
-      recipe.category_name.toLowerCase().includes(searchText)
+      recipe.category_name?.toLowerCase().includes(searchText)
     );
   });
 
   return (
-    <div className="recipes-page">
-      <div className="recipes-header">
-        <h1>Recipes</h1>
+    <div className="flex flex-col gap-7 p-5">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <ChefHat className="h-7 w-7 text-primary" />
+          <h1 className="text-3xl font-bold">Recipes</h1>
+        </div>
 
-        <button
-          className="new-recipe-button"
-          onClick={() => setIsModalOpen(true)}
-        >
-          + New Recipe
-        </button>
+        <Button className="gap-2" onClick={() => setIsModalOpen(true)}>
+          <Plus className="h-5 w-5" />
+          New Recipe
+        </Button>
       </div>
 
-      <div className="recipes-search">
-        <input
-          type="text"
-          placeholder="Search recipes..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
+      <Input
+        className="h-12 text-base"
+        type="text"
+        placeholder="Search recipes..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
 
-      <div className="recipe-list">
-        {filteredRecipes.map((recipe) => (
-          <RecipeCard key={recipe.id} recipe={recipe} />
-        ))}
-        <p>No recipes yet.</p>
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {recipes.length === 0 ? (
+          <p className="col-span-full text-center text-muted-foreground">
+            No recipes yet.
+          </p>
+        ) : filteredRecipes.length === 0 ? (
+          <p className="col-span-full text-center text-muted-foreground">
+            No matching recipes found.
+          </p>
+        ) : (
+          filteredRecipes.map((recipe) => (
+            <RecipeCard key={recipe.id} recipe={recipe} />
+          ))
+        )}
       </div>
 
       {isModalOpen && (

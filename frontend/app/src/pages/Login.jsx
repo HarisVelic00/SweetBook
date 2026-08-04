@@ -1,31 +1,29 @@
-import "../styles/Login.css";
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { API_URL } from "../api/api";
+import { Mail, Lock, LogIn } from "lucide-react";
+
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
 
 function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState("");
-
-  function showMessage(text, type) {
-    setMessage(text);
-    setMessageType(type);
-
-    setTimeout(() => {
-      setMessage("");
-      setMessageType("");
-    }, 2000);
-  }
 
   async function handleLogin() {
-    setMessage("");
-    setMessageType("");
-
     if (!email || !password) {
-      showMessage("Please enter both email and password.", "error");
+      toast.error("Please enter both email and password.");
       return;
     }
 
@@ -46,54 +44,81 @@ function Login() {
       console.log(data);
 
       if (!response.ok) {
-        showMessage(data.detail, "error");
+        toast.error(data.detail);
         return;
       }
 
       localStorage.setItem("token", data.access_token);
 
-      showMessage("Login successful!", "success");
+      toast.success("Login successful!");
 
       setTimeout(() => {
         navigate("/home/recipes");
       }, 1000);
     } catch (error) {
       console.error(error);
-
-      showMessage("Unable to connect to the server.", "error");
+      toast.error("Unable to connect to the server.");
     }
   }
 
   return (
-    <div className="login-page">
-      <div className="login-box">
-        <h1>Welcome</h1>
+    <div className="min-h-screen flex items-center justify-center bg-[#e2eafc]">
+      <Card className="w-[400px] shadow-xl">
+        <CardHeader>
+          <CardTitle className="text-3xl text-center">Welcome</CardTitle>
+        </CardHeader>
 
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+        <CardContent className="space-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="email" className="flex items-center gap-2">
+              <Mail className="h-4 w-4" />
+              Email
+            </Label>
 
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+            <Input
+              className="h-12 text-base"
+              id="email"
+              type="email"
+              placeholder="Enter your email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
 
-        {message && <p className={`login-message ${messageType}`}>{message}</p>}
+          <div className="space-y-2">
+            <Label htmlFor="password" className="flex items-center gap-2">
+              <Lock className="h-4 w-4" />
+              Password
+            </Label>
 
-        <button onClick={handleLogin}>Sign in</button>
+            <Input
+              className="h-12 text-base"
+              id="password"
+              type="password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
 
-        <p className="register-text">
-          Don't have an account?{" "}
-          <Link to="/register" className="register-link">
-            Sign Up
-          </Link>
-        </p>
-      </div>
+          <Button className="w-full gap-2" onClick={handleLogin}>
+            <LogIn className="h-5 w-5" />
+            Sign in
+          </Button>
+        </CardContent>
+
+        <CardFooter className="justify-center">
+          <p className="text-sm text-muted-foreground">
+            Don't have an account?{" "}
+            <Link
+              to="/register"
+              className="font-medium text-primary hover:underline"
+            >
+              Sign Up
+            </Link>
+          </p>
+        </CardFooter>
+      </Card>
     </div>
   );
 }

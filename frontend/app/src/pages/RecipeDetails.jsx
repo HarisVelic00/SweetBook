@@ -1,8 +1,12 @@
-import "../styles/RecipeDetails.css";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect } from "react";
 import { API_URL } from "../api/api.js";
 import DeleteRecipeModal from "../components/DeleteRecipeModal.jsx";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, Pencil, Trash2, Star, Heart } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 
 function RecipeDetails() {
   const navigate = useNavigate();
@@ -23,29 +27,53 @@ function RecipeDetails() {
 
   useEffect(() => {
     async function fetchRecipe() {
-      const response = await fetch(`${API_URL}/recipes/${id}`);
-      const data = await response.json();
+      try {
+        const response = await fetch(`${API_URL}/recipes/${id}`);
 
-      setRecipe(data);
+        if (!response.ok) {
+          throw new Error("Failed to fetch recipe.");
+        }
+
+        const data = await response.json();
+
+        setRecipe(data);
+      } catch (error) {
+        console.error(error);
+        toast.error("Failed to load recipe.");
+      }
     }
 
     async function fetchFavoriteCount() {
-      const response = await fetch(`${API_URL}/favorites/recipe/${id}/count`);
-      const data = await response.json();
+      try {
+        const response = await fetch(`${API_URL}/favorites/recipe/${id}/count`);
 
-      console.log("Favorite count:", data);
+        if (!response.ok) {
+          throw new Error("Failed to fetch favorite count.");
+        }
 
-      setFavoriteCount(data);
+        const data = await response.json();
+
+        setFavoriteCount(data);
+      } catch (error) {
+        console.error(error);
+        toast.error("Failed to load favorite count.");
+      }
     }
 
     async function fetchComments() {
       try {
         const response = await fetch(`${API_URL}/comments/recipes/${id}`);
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch comments.");
+        }
+
         const data = await response.json();
 
         setComments(data);
       } catch (error) {
-        console.error("Failed to fetch comments:", error);
+        console.error(error);
+        toast.error("Failed to load comments.");
       }
     }
 
@@ -59,9 +87,11 @@ function RecipeDetails() {
           },
         });
 
-        const data = await response.json();
+        if (!response.ok) {
+          throw new Error("Failed to fetch favorite status.");
+        }
 
-        console.log("Favorites:", data);
+        const data = await response.json();
 
         const exists = data.some(
           (favorite) => favorite.recipe_id === Number(id),
@@ -70,6 +100,7 @@ function RecipeDetails() {
         setIsFavorite(exists);
       } catch (error) {
         console.error(error);
+        toast.error("Failed to check favorite status.");
       }
     }
 
@@ -88,10 +119,15 @@ function RecipeDetails() {
           return;
         }
 
+        if (!response.ok) {
+          throw new Error("Failed to fetch user rating.");
+        }
+
         const data = await response.json();
         setUserRating(data ? data.value : 0);
       } catch (error) {
-        console.error("Failed to fetch user rating:", error);
+        console.error(error);
+        toast.error("Failed to load your rating.");
       }
     }
 
@@ -99,12 +135,16 @@ function RecipeDetails() {
       try {
         const response = await fetch(`${API_URL}/rating/recipe/${id}/average`);
 
+        if (!response.ok) {
+          throw new Error("Failed to fetch average rating.");
+        }
         const data = await response.json();
 
         setAverageRating(data.average);
         setRatingsCount(data.count);
       } catch (error) {
-        console.error("Failed to fetch average rating:", error);
+        console.error(error);
+        toast.error("Failed to load recipe rating.");
       }
     }
 
@@ -132,8 +172,6 @@ function RecipeDetails() {
 
     try {
       if (isFavorite) {
-        console.log("Removing favorite recipe:", id);
-
         const response = await fetch(`${API_URL}/favorites/${id}`, {
           method: "DELETE",
           headers: {
@@ -142,17 +180,14 @@ function RecipeDetails() {
         });
 
         if (!response.ok) {
-          const error = await response.json();
-          console.log(error);
-          return;
+          throw new Error("Failed to remove favorite.");
         }
 
         setIsFavorite(false);
-
         setFavoriteCount((prev) => Math.max(0, prev - 1));
-      } else {
-        console.log("Adding favorite recipe:", id);
 
+        toast.success("Removed from favorites.");
+      } else {
         const response = await fetch(`${API_URL}/favorites/`, {
           method: "POST",
           headers: {
@@ -165,22 +200,23 @@ function RecipeDetails() {
         });
 
         if (!response.ok) {
-          const error = await response.json();
-          console.log(error);
-          return;
+          throw new Error("Failed to add favorite.");
         }
 
         setIsFavorite(true);
-
         setFavoriteCount((prev) => prev + 1);
+
+        toast.success("Added to favorites.");
       }
     } catch (error) {
-      console.error("Favorite error:", error);
+      console.error(error);
+      toast.error("Favorite action failed.");
     }
   }
 
   async function addComment() {
     if (!commentText.trim()) {
+      toast.error("Comment cannot be empty.");
       return;
     }
 
@@ -198,13 +234,18 @@ function RecipeDetails() {
         }),
       });
 
+      if (!response.ok) {
+        throw new Error("Failed to add comment.");
+      }
+
       const newComment = await response.json();
-
       setComments((prev) => [...prev, newComment]);
-
       setCommentText("");
+
+      toast.success("Comment added.");
     } catch (error) {
-      console.error("Failed to add comment:", error);
+      console.error(error);
+      toast.error("Failed to add comment.");
     }
   }
 
@@ -220,13 +261,15 @@ function RecipeDetails() {
       });
 
       if (!response.ok) {
-        console.error("Failed to delete comment");
-        return;
+        throw new Error("Failed to delete comment.");
       }
 
       setComments((prev) => prev.filter((comment) => comment.id !== commentId));
+
+      toast.success("Comment deleted.");
     } catch (error) {
-      console.error("Delete comment error:", error);
+      console.error(error);
+      toast.error("Failed to delete comment.");
     }
   }
 
@@ -242,7 +285,7 @@ function RecipeDetails() {
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
-            value: value,
+            value,
             recipe_id: Number(id),
           }),
         });
@@ -254,15 +297,13 @@ function RecipeDetails() {
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
-            value: value,
+            value,
           }),
         });
       }
 
       if (!response.ok) {
-        const error = await response.json();
-        console.log("Rating backend error:", error);
-        throw new Error("Failed to rate");
+        throw new Error("Failed to save rating.");
       }
 
       setUserRating(value);
@@ -271,12 +312,19 @@ function RecipeDetails() {
         `${API_URL}/rating/recipe/${id}/average`,
       );
 
+      if (!averageResponse.ok) {
+        throw new Error("Failed to refresh rating.");
+      }
+
       const averageData = await averageResponse.json();
 
       setAverageRating(averageData.average);
       setRatingsCount(averageData.count);
+
+      toast.success("Rating saved.");
     } catch (error) {
-      console.error("Rating error:", error);
+      console.error(error);
+      toast.error("Failed to save rating.");
     }
   }
 
@@ -291,27 +339,26 @@ function RecipeDetails() {
         },
       });
 
-      console.log("Delete response:", response.status);
-
       if (!response.ok) {
-        console.log("Delete failed");
-        return;
+        throw new Error("Failed to delete recipe.");
       }
 
-      console.log("Delete successful");
+      toast.success("Recipe deleted successfully.");
 
       setShowDeleteModal(false);
 
       navigate("/home/recipes");
     } catch (error) {
-      console.error("Delete error:", error);
+      console.error(error);
+      toast.error("Failed to delete recipe.");
     }
   }
 
   return (
-    <div className="recipe-details">
-      <button
-        className="back-button"
+    <div className="flex flex-col gap-7 p-5">
+      <Button
+        variant="outline"
+        className="w-fit gap-2"
         onClick={() => {
           if (location.state?.from === "favorites") {
             navigate("/home/favorites");
@@ -322,140 +369,204 @@ function RecipeDetails() {
           }
         }}
       >
-        ← Back
-      </button>
-      <div className="recipe-details-header">
-        <h1>{recipe.title}</h1>
-        <p>{recipe.category_name}</p>
+        <ArrowLeft className="h-4 w-4" />
+        Back
+      </Button>
+
+      <div className="flex flex-col gap-1">
+        <h1 className="text-4xl font-bold">{recipe.title}</h1>
+        <p className="text-lg text-muted-foreground">
+          {recipe.category_name || "Uncategorized"}
+        </p>
       </div>
-      {recipe.images.length > 0 ? (
+
+      {recipe.images?.length > 0 ? (
         <img
           src={`${API_URL}${recipe.images[0].url}`}
-          alt={recipe.title}
-          className="recipe-image"
+          alt={recipe.title || "Recipe image"}
+          className="h-[300px] w-full rounded-xl object-cover"
         />
       ) : (
-        <div className="recipe-image">No image available</div>
+        <div className="flex h-[300px] w-full items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          No image available
+        </div>
       )}
 
       {Number(currentUser?.sub) === recipe.user_id && (
-        <div className="recipe-actions">
-          <button
-            className="edit-recipe-button"
+        <div className="flex gap-3">
+          <Button
+            variant="outline"
+            className="gap-2"
             onClick={() => navigate(`/home/recipes/${id}/edit`)}
           >
-            ✏️ Edit Recipe
-          </button>
+            <Pencil className="h-4 w-4" />
+            Edit Recipe
+          </Button>
 
-          <button
-            className="delete-recipe-button"
+          <Button
+            variant="destructive"
+            className="gap-2"
             onClick={() => setShowDeleteModal(true)}
           >
-            🗑 Delete Recipe
-          </button>
+            <Trash2 className="h-4 w-4" /> Delete Recipe
+          </Button>
         </div>
       )}
 
-      <div className="recipe-section">
-        <h2>Description</h2>
-        <p>{recipe.description}</p>
-      </div>
-      <div className="recipe-section">
-        <h2>Instructions</h2>
-        <p>{recipe.instructions}</p>
-      </div>
-      <div className="recipe-section">
-        <h2>Ingredients</h2>
-        {recipe.ingredients.length === 0 ? (
-          <p>No ingredients added yet.</p>
-        ) : (
-          <ul>
-            {recipe.ingredients.map((ingredient) => (
-              <li key={ingredient.id}>
-                {ingredient.quantity} {ingredient.ingredient_name}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <div className="recipe-section">
-        <h2>Your Rating</h2>
+      <Card>
+        <CardHeader>
+          <CardTitle>Description</CardTitle>
+        </CardHeader>
 
-        <div className="section-content rating-content">
-          <div className="rating-stars">
+        <CardContent>
+          <p className="leading-7 text-muted-foreground">
+            {recipe.description || "No description available."}
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Instructions</CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          <p className="whitespace-pre-line leading-7 text-muted-foreground">
+            {recipe.instructions || "No instructions available."}
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Ingredients</CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          {recipe.ingredients?.length ? (
+            <ul className="list-inside list-disc space-y-2">
+              {recipe.ingredients.map((ingredient) => (
+                <li key={ingredient.id}>
+                  {ingredient.quantity} {ingredient.ingredient_name}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground">No ingredients added yet.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Your Rating</CardTitle>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          <div className="flex gap-2">
             {[1, 2, 3, 4, 5].map((star) => (
-              <span
+              <Star
                 key={star}
-                className="star"
                 onClick={() => rateRecipe(star)}
-              >
-                {star <= userRating ? "⭐" : "☆"}
-              </span>
+                className={`h-8 w-8 cursor-pointer transition-transform hover:scale-110 ${
+                  star <= userRating
+                    ? "fill-yellow-400 text-yellow-400"
+                    : "text-muted-foreground"
+                }`}
+              />
             ))}
           </div>
 
-          <div className="rating-count">
-            Community rating: ⭐ {averageRating} ({ratingCount} ratings)
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+            <span>
+              {ratingCount > 0
+                ? `${averageRating} (${ratingCount} ratings)`
+                : "No ratings yet"}
+            </span>
           </div>
-        </div>
-      </div>
-      <div className="recipe-section">
-        <h2>Favorites</h2>
+        </CardContent>
+      </Card>
 
-        <div className="section-content favorite-content">
-          <div className="favorite-count">
-            ❤️ {favoriteCount} people saved this recipe
+      <Card>
+        <CardHeader>
+          <CardTitle>Favorites</CardTitle>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Heart className="h-5 w-5 fill-red-500 text-red-500" />
+            <span>
+              {favoriteCount}{" "}
+              {favoriteCount === 1 ? "person has" : "people have"} saved this
+              recipe
+            </span>
           </div>
 
-          <button className="favorite-button" onClick={toggleFavorite}>
-            {isFavorite ? "♥ Remove from favorites" : "♡ Add to favorites"}
-          </button>
-        </div>
-      </div>
-      <div className="recipe-section">
-        <h2>Leave a Comment</h2>
+          <Button
+            onClick={toggleFavorite}
+            variant={isFavorite ? "destructive" : "default"}
+            className="gap-2"
+          >
+            <Heart className={`h-4 w-4 ${isFavorite ? "fill-current" : ""}`} />
+            {isFavorite ? "Remove from favorites" : "Add to favorites"}
+          </Button>
+        </CardContent>
+      </Card>
 
-        <textarea
-          className="comment-input"
-          placeholder="Write your comment..."
-          rows="4"
-          value={commentText}
-          onChange={(e) => setCommentText(e.target.value)}
-        />
+      <Card>
+        <CardHeader>
+          <CardTitle>Leave a Comment</CardTitle>
+        </CardHeader>
 
-        <button className="comment-button" onClick={addComment}>
-          Post Comment
-        </button>
-      </div>
-      <div className="recipe-section">
-        <h2>Comments</h2>
+        <CardContent className="space-y-4">
+          <Textarea
+            placeholder="Write your comment..."
+            rows={4}
+            value={commentText}
+            onChange={(e) => setCommentText(e.target.value)}
+          />
+          <Button onClick={addComment}>Post Comment</Button>
+        </CardContent>
+      </Card>
 
-        {comments.map((comment) => (
-          <div className="comment" key={comment.id}>
-            <div className="comment-header">
-              <strong>{comment.user.username}</strong>
+      <Card>
+        <CardHeader>
+          <CardTitle>Comments</CardTitle>
+        </CardHeader>
 
-              {Number(currentUser?.sub) === comment.user_id && (
-                <button
-                  className="delete-comment"
-                  onClick={() => deleteComment(comment.id)}
-                >
-                  🗑️
-                </button>
-              )}
-            </div>
+        <CardContent className="space-y-4">
+          {comments.length === 0 ? (
+            <p className="text-muted-foreground">No comments yet.</p>
+          ) : (
+            comments.map((comment) => (
+              <div key={comment.id} className="rounded-lg border bg-card p-4">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="font-semibold">{comment.user.username}</span>
 
-            <p>{comment.text}</p>
-          </div>
-        ))}
-      </div>
+                  {Number(currentUser?.sub) === comment.user_id && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => deleteComment(comment.id)}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  )}
+                </div>
 
-      {showDeleteModal && (
-        <DeleteRecipeModal
-          onClose={() => setShowDeleteModal(false)}
-          onConfirm={deleteRecipe}
-        />
-      )}
+                <p className="text-muted-foreground">{comment.text}</p>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
+
+      <DeleteRecipeModal
+        open={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={deleteRecipe}
+      />
     </div>
   );
 }

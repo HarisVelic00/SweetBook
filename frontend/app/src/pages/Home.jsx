@@ -1,15 +1,14 @@
 import Sidebar from "../components/Sidebar";
-import "../styles/Home.css";
 import { Outlet } from "react-router-dom";
 
 function Home() {
   return (
-    <div className="home">
+    <div className="flex h-screen gap-5 p-5">
       <Sidebar />
 
-      <div className="content">
+      <main className="flex-1 overflow-y-auto rounded-xl bg-white p-5">
         <Outlet />
-      </div>
+      </main>
     </div>
   );
 }

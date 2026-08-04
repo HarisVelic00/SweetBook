@@ -1,34 +1,40 @@
-import "./DeleteRecipeModal.css";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
-function DeleteRecipeModal({ onClose, onConfirm }) {
+function DeleteRecipeModal({ open, onClose, onConfirm }) {
   return (
-    <div className="delete-modal-overlay" onClick={onClose}>
-      <div className="delete-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="delete-modal-header">
-          <h2>Delete Recipe</h2>
+    <AlertDialog open={open} onOpenChange={onClose}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete Recipe</AlertDialogTitle>
 
-          <button className="delete-close-button" onClick={onClose}>
-            ×
-          </button>
-        </div>
+          <AlertDialogDescription>
+            Are you sure you want to delete this recipe?
+            <br />
+            This action cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
-        <div className="delete-modal-body">
-          <p>Are you sure you want to delete this recipe?</p>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
 
-          <p>This action cannot be undone.</p>
-        </div>
-
-        <div className="delete-modal-footer">
-          <button className="delete-cancel-button" onClick={onClose}>
-            Cancel
-          </button>
-
-          <button className="confirm-delete-button" onClick={onConfirm}>
+          <AlertDialogAction
+            onClick={onConfirm}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
             Delete
-          </button>
-        </div>
-      </div>
-    </div>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
