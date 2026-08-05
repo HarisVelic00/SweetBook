@@ -62,8 +62,8 @@ function Register() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#e2eafc]">
-      <Card className="w-[400px] shadow-xl">
+    <div className="flex min-h-screen items-center justify-center bg-secondary">
+      <Card className="w-[400px] border shadow-xl">
         <CardHeader>
           <CardTitle className="text-center text-3xl">Create Account</CardTitle>
         </CardHeader>

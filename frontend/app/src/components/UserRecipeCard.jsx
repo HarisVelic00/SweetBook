@@ -4,7 +4,7 @@ function UserRecipeCard({ recipeId, title, category, extra, from }) {
   const navigate = useNavigate();
   return (
     <div
-      className="cursor-pointer rounded-xl border bg-white p-5 transition-all hover:-translate-y-1 hover:border-primary hover:shadow-md"
+      className="cursor-pointer rounded-xl border bg-card p-5 shadow-sm transition-all hover:-translate-y-1 hover:border-primary hover:shadow-md"
       onClick={() =>
         navigate(`/home/recipes/${recipeId}`, {
           state: { from },

@@ -62,8 +62,8 @@ function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#e2eafc]">
-      <Card className="w-[400px] shadow-xl">
+    <div className="flex min-h-screen items-center justify-center bg-secondary">
+      <Card className="w-[400px] border shadow-xl">
         <CardHeader>
           <CardTitle className="text-3xl text-center">Welcome</CardTitle>
         </CardHeader>

@@ -56,7 +56,7 @@ function RecipeCard({ recipe }) {
 
   return (
     <div
-      className="cursor-pointer overflow-hidden rounded-xl border bg-card transition-all hover:-translate-y-1 hover:border-primary hover:shadow-md"
+      className="cursor-pointer overflow-hidden rounded-xl border bg-card text-card-foreground transition-all hover:-translate-y-1 hover:border-primary hover:shadow-md"
       onClick={() =>
         navigate(`/home/recipes/${recipe.id}`, { state: { from: "recipes" } })
       }

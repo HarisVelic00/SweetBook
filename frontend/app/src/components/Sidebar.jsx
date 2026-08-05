@@ -18,7 +18,7 @@ function Sidebar() {
     }`;
 
   return (
-    <aside className="flex w-65 flex-col justify-between rounded-xl bg-white p-5">
+    <aside className="flex w-65 flex-col justify-between rounded-xl border bg-card p-5 shadow-xl">
       <div className="flex flex-col gap-10">
         <h1 className="text-center text-2xl font-bold">Menu</h1>
 

@@ -1,9 +1,9 @@
-import "../components/EditRecipe.css";
 import { useParams } from "react-router-dom";
 import { API_URL } from "../api/api.js";
 import { useState, useEffect } from "react";
 import AddRecipeModal from "./AddRecipeModal.jsx";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 function EditRecipe() {
   const { id } = useParams();
@@ -12,16 +12,27 @@ function EditRecipe() {
 
   useEffect(() => {
     async function fetchRecipe() {
-      const response = await fetch(`${API_URL}/recipes/${id}`);
-      const data = await response.json();
-      console.log(data);
-      setRecipe(data);
+      try {
+        const response = await fetch(`${API_URL}/recipes/${id}`);
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch recipe.");
+        }
+
+        const data = await response.json();
+
+        setRecipe(data);
+      } catch (error) {
+        console.log(error);
+        toast.error("Failed to load recipe.");
+      }
     }
+
     fetchRecipe();
   }, [id]);
 
   if (!recipe) {
-    return <p>Loading recipe...</p>;
+    return <div className="flex justify-center py-10">Loading recipe...</div>;
   }
 
   return (

@@ -164,7 +164,11 @@ function RecipeDetails() {
   }, [id]);
 
   if (!recipe) {
-    return <p>Loading...</p>;
+    return (
+      <div className="flex items-center justify-center py-10 text-muted-foreground">
+        Loading recipe...
+      </div>
+    );
   }
 
   async function toggleFavorite() {
