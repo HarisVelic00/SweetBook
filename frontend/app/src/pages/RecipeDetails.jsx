@@ -22,7 +22,6 @@ function RecipeDetails() {
   const [averageRating, setAverageRating] = useState(0);
   const [ratingCount, setRatingsCount] = useState(0);
   const token = localStorage.getItem("token");
-  const [showEdit, setShowEdit] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   useEffect(() => {
