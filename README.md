@@ -61,7 +61,7 @@ pip install -r requirements.txt
 Start the backend server:
 
 ```cmd
-uvicorn main:app --reload
+uvicorn app.main:app --reload
 ```
 
 The backend server should now be running.
@@ -94,8 +94,34 @@ The frontend application should now be running.
 
 ---
 
+# Project Structure
+
+The project is organized into separate backend and frontend applications:
+
+```
+SweetBook/
+│
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   └── ...
+│   ├── requirements.txt
+│   └── venv/
+│
+└── frontend/
+    ├── app/
+    │   ├── components/
+    │   ├── pages/
+    │   └── ...
+    ├── package.json
+    └── node_modules/
+```
+
+---
+
 # Notes
 
 - The `venv` folder is not included in the repository and must be created after downloading the project.
-- The `node_modules` folder is not included and must be recreated using `npm install`.
+- The `node_modules` folder is not included in the repository and must be recreated using `npm install`.
 - The `.env` file containing private information is not included in the repository. Create your own `.env` file if required.
+- The backend entry point is located inside the `app` folder, which is why the backend is started using `uvicorn app.main:app --reload`.
