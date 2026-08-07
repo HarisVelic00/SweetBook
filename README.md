@@ -72,10 +72,10 @@ The backend server should now be running.
 
 Open another terminal.
 
-Go to the frontend folder:
+Go to the frontend application folder:
 
 ```cmd
-cd frontend
+cd frontend/app
 ```
 
 Install dependencies:
@@ -109,12 +109,11 @@ SweetBook/
 │   └── venv/
 │
 └── frontend/
-    ├── app/
-    │   ├── components/
-    │   ├── pages/
-    │   └── ...
-    ├── package.json
-    └── node_modules/
+    └── app/
+        ├── src/
+        ├── package.json
+        ├── node_modules/
+        └── ...
 ```
 
 ---
@@ -124,4 +123,5 @@ SweetBook/
 - The `venv` folder is not included in the repository and must be created after downloading the project.
 - The `node_modules` folder is not included in the repository and must be recreated using `npm install`.
 - The `.env` file containing private information is not included in the repository. Create your own `.env` file if required.
-- The backend entry point is located inside the `app` folder, which is why the backend is started using `uvicorn app.main:app --reload`.
+- The backend entry point is located inside the `app` folder, so the backend must be started using `uvicorn app.main:app --reload`.
+- The frontend application is located inside `frontend/app`, so npm commands must be executed from that folder.
