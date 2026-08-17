@@ -10,23 +10,40 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { User, Mail, Lock, UserPlus, Loader2 } from "lucide-react";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+
+const registerSchema = z.object({
+  username: z.string().min(3, "Username must be at least 3 characters."),
+
+  email: z.email({
+    error: "Please enter a valid email.",
+  }),
+
+  password: z
+    .string()
+    .min(1, "Password is required.")
+    .min(8, "Password must be at least 8 characters."),
+});
 
 function Register() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleRegister() {
-    if (!email || !password || !username) {
-      toast.error("Please enter username, email and password.");
-      return;
-    }
+  const form = useForm({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      username: "",
+      email: "",
+      password: "",
+    },
+  });
 
+  async function handleRegister(values) {
     setLoading(true);
 
     try {
@@ -36,9 +53,9 @@ function Register() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          username,
-          email,
-          password,
+          username: values.username,
+          email: values.email,
+          password: values.password,
         }),
       });
 
@@ -68,73 +85,101 @@ function Register() {
           <CardTitle className="text-center text-3xl">Create Account</CardTitle>
         </CardHeader>
 
-        <CardContent className="space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="username" className="flex items-center gap-2">
-              <User className="h-4 w-4" />
-              Username
-            </Label>
+        <form onSubmit={form.handleSubmit(handleRegister)}>
+          <CardContent className="space-y-5">
+            <Controller
+              name="username"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="username">
+                    <User className="h-4 w-4" />
+                    Username
+                  </FieldLabel>
 
-            <Input
-              className="h-12 text-base"
-              id="username"
-              type="text"
-              placeholder="Enter your username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+                  <Input
+                    {...field}
+                    id="username"
+                    type="text"
+                    placeholder="Enter your username"
+                    className="h-12 text-base"
+                    aria-invalid={fieldState.invalid}
+                  />
+
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
             />
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="email" className="flex items-center gap-2">
-              <Mail className="h-4 w-4" />
-              Email
-            </Label>
+            <Controller
+              name="email"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="email">
+                    <Mail className="h-4 w-4" />
+                    Email
+                  </FieldLabel>
 
-            <Input
-              className="h-12 text-base"
-              id="email"
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+                  <Input
+                    {...field}
+                    id="email"
+                    type="email"
+                    placeholder="Enter your email"
+                    className="h-12 text-base"
+                    aria-invalid={fieldState.invalid}
+                  />
+
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
             />
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="password" className="flex items-center gap-2">
-              <Lock className="h-4 w-4" />
-              Password
-            </Label>
+            <Controller
+              name="password"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="password">
+                    <Lock className="h-4 w-4" />
+                    Password
+                  </FieldLabel>
 
-            <Input
-              className="h-12 text-base"
-              id="password"
-              type="password"
-              placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+                  <Input
+                    {...field}
+                    id="password"
+                    type="password"
+                    placeholder="Enter your password"
+                    className="h-12 text-base"
+                    aria-invalid={fieldState.invalid}
+                  />
+
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
             />
-          </div>
 
-          <Button
-            className="w-full gap-2"
-            onClick={handleRegister}
-            disabled={loading}
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-5 w-5 animate-spin" />
-                Creating account...
-              </>
-            ) : (
-              <>
-                <UserPlus className="h-5 w-5" />
-                Sign Up
-              </>
-            )}
-          </Button>
-        </CardContent>
+            <Button type="submit" className="w-full gap-2" disabled={loading}>
+              {loading ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Creating account...
+                </>
+              ) : (
+                <>
+                  <UserPlus className="h-5 w-5" />
+                  Sign Up
+                </>
+              )}
+            </Button>
+          </CardContent>
+        </form>
 
         <CardFooter className="justify-center">
           <p className="text-sm text-muted-foreground">

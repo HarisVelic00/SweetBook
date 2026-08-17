@@ -3,8 +3,10 @@ import { API_URL } from "../api/api.js";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm, useFieldArray } from "react-hook-form";
 import {
   Dialog,
   DialogContent,
@@ -19,21 +21,53 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Label } from "@/components/ui/label";
+
+const recipeSchema = z.object({
+  title: z.string().trim().min(1, "Title is required."),
+  description: z.string().trim(),
+  instructions: z.string().trim().min(1, "Instructions are required."),
+  categoryId: z.string().min(1, "Category is required."),
+
+  ingredientName: z.string(),
+  quantity: z.string(),
+
+  ingredients: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, "Ingredient is required."),
+        quantity: z.string().trim().min(1, "Quantity is required."),
+      }),
+    )
+    .min(1, "Add at least one ingredient."),
+});
 
 function AddRecipeModal({ onClose, refreshRecipes, recipe, mode }) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [instructions, setInstructions] = useState("");
-  const [categoryId, setCategoryId] = useState("");
   const [categories, setCategories] = useState([]);
-  const [quantity, setQuantity] = useState("");
-  const [recipeIngredients, setRecipeIngredients] = useState([]);
-  const [ingredientName, setIngredientName] = useState("");
   const [image, setImage] = useState(null);
   const [existingImage, setExistingImage] = useState(null);
-  const [newIngredients, setNewIngredients] = useState([]);
   const [imagePreview, setImagePreview] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [newIngredients, setNewIngredients] = useState([]);
+
+  const form = useForm({
+    resolver: zodResolver(recipeSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      instructions: "",
+      categoryId: "",
+      ingredientName: "",
+      quantity: "",
+      ingredients: [],
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "ingredients",
+  });
 
   useEffect(() => {
     async function fetchCategories() {
@@ -58,33 +92,39 @@ function AddRecipeModal({ onClose, refreshRecipes, recipe, mode }) {
 
   useEffect(() => {
     if (mode === "create") {
-      setTitle("");
-      setDescription("");
-      setInstructions("");
-      setCategoryId("");
-      setRecipeIngredients([]);
+      form.reset({
+        title: "",
+        description: "",
+        instructions: "",
+        categoryId: "",
+        ingredientName: "",
+        quantity: "",
+        ingredients: [],
+      });
+      setNewIngredients([]);
       setExistingImage(null);
       setImage(null);
       setImagePreview(null);
-      setNewIngredients([]);
     }
 
     if (mode === "edit" && recipe) {
-      setTitle(recipe.title);
-      setDescription(recipe.description || "");
-      setInstructions(recipe.instructions || "");
-      setCategoryId(String(recipe.category_id));
-      setNewIngredients([]);
-
-      setRecipeIngredients(
-        (recipe.ingredients || []).map((ingredient) => ({
+      form.reset({
+        title: recipe.title,
+        description: recipe.description || "",
+        instructions: recipe.instructions || "",
+        categoryId: String(recipe.category_id),
+        ingredientName: "",
+        quantity: "",
+        ingredients: (recipe.ingredients || []).map((ingredient) => ({
           name: ingredient.ingredient_name,
           quantity: ingredient.quantity,
         })),
-      );
-
+      });
+      setNewIngredients([]);
       if (recipe.images?.length > 0) {
         setExistingImage(recipe.images[0].url);
+      } else {
+        setExistingImage(null);
       }
     }
   }, [mode, recipe]);
@@ -144,12 +184,7 @@ function AddRecipeModal({ onClose, refreshRecipes, recipe, mode }) {
     }
   }
 
-  async function handleCreateRecipe() {
-    if (!title || !instructions || !categoryId) {
-      toast.error("Please fill all required fields.");
-      return;
-    }
-
+  async function handleCreateRecipe(values) {
     try {
       setIsSaving(true);
       const token = localStorage.getItem("token");
@@ -161,10 +196,10 @@ function AddRecipeModal({ onClose, refreshRecipes, recipe, mode }) {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          title,
-          description,
-          instructions,
-          category_id: Number(categoryId),
+          title: values.title,
+          description: values.description,
+          instructions: values.instructions,
+          category_id: Number(values.categoryId),
         }),
       });
 
@@ -197,7 +232,7 @@ function AddRecipeModal({ onClose, refreshRecipes, recipe, mode }) {
         }
       }
 
-      for (const ingredient of recipeIngredients) {
+      for (const ingredient of values.ingredients) {
         const ingredientId = await getIngredientId(ingredient.name, token);
 
         const ingredientResponse = await fetch(
@@ -235,32 +270,30 @@ function AddRecipeModal({ onClose, refreshRecipes, recipe, mode }) {
   }
 
   function addIngredient() {
-    if (!ingredientName.trim() || !quantity.trim()) {
+    const ingredientName = form.getValues("ingredientName").trim();
+    const quantity = form.getValues("quantity").trim();
+
+    if (!ingredientName || !quantity) {
       toast.error("Enter ingredient and quantity.");
       return;
     }
 
     const newIngredient = {
-      name: ingredientName.trim(),
-      quantity: quantity.trim(),
+      name: ingredientName,
+      quantity: quantity,
     };
 
-    setRecipeIngredients([...recipeIngredients, newIngredient]);
+    append(newIngredient);
 
     if (mode === "edit") {
-      setNewIngredients([...newIngredients, newIngredient]);
+      setNewIngredients((previous) => [...previous, newIngredient]);
     }
 
-    setIngredientName("");
-    setQuantity("");
+    form.setValue("ingredientName", "");
+    form.setValue("quantity", "");
   }
 
-  async function handleUpdateRecipe() {
-    if (!title || !instructions || !categoryId) {
-      toast.error("Please fill all required fields.");
-      return;
-    }
-
+  async function handleUpdateRecipe(values) {
     try {
       setIsSaving(true);
       const token = localStorage.getItem("token");
@@ -272,10 +305,10 @@ function AddRecipeModal({ onClose, refreshRecipes, recipe, mode }) {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          title,
-          description,
-          instructions,
-          category_id: Number(categoryId),
+          title: values.title,
+          description: values.description,
+          instructions: values.instructions,
+          category_id: Number(values.categoryId),
         }),
       });
 
@@ -371,172 +404,230 @@ function AddRecipeModal({ onClose, refreshRecipes, recipe, mode }) {
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex flex-col gap-5 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="title">Title</Label>
-            <Input
-              id="title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+        <form
+          onSubmit={form.handleSubmit(
+            mode === "edit" ? handleUpdateRecipe : handleCreateRecipe,
+          )}
+        >
+          <div className="flex flex-col gap-5 py-4">
+            <Controller
+              name="title"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="title">Title</FieldLabel>
+
+                  <Input
+                    {...field}
+                    id="title"
+                    aria-invalid={fieldState.invalid}
+                  />
+
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
             />
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
-            <Textarea
-              id="description"
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+            <Controller
+              name="description"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="description">Description</FieldLabel>
+
+                  <Textarea
+                    {...field}
+                    id="description"
+                    rows={3}
+                    aria-invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
             />
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="instructions">Instructions</Label>
-            <Textarea
-              id="instructions"
-              rows={6}
-              placeholder="Explain how to prepare recipe..."
-              value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
+            <Controller
+              name="instructions"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="instructions">Instructions</FieldLabel>
+
+                  <Textarea
+                    {...field}
+                    id="instructions"
+                    rows={6}
+                    placeholder="Explain how to prepare recipe..."
+                    aria-invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
             />
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="category">Category</Label>
+            <Controller
+              name="categoryId"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="category">Category</FieldLabel>
 
-            <Select
-              value={categoryId}
-              onValueChange={(value) => setCategoryId(value)}
-            >
-              <SelectTrigger id="category" className="w-full">
-                <SelectValue placeholder="Select category" />
-              </SelectTrigger>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      id="category"
+                      className="w-full"
+                      aria-invalid={fieldState.invalid}
+                    >
+                      <SelectValue placeholder="Select category"></SelectValue>
+                    </SelectTrigger>
 
-              <SelectContent>
-                {categories.map((category) => (
-                  <SelectItem key={category.id} value={String(category.id)}>
-                    {category.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                    <SelectContent>
+                      {categories.map((category) => (
+                        <SelectItem
+                          key={category.id}
+                          value={String(category.id)}
+                        >
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
 
-          <div className="space-y-2">
-            <div className="grid grid-cols-[1fr_8rem] gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="ingredient">Ingredient</Label>
-                <Input
-                  id="ingredient"
-                  placeholder="Example: Eggs"
-                  value={ingredientName}
-                  onChange={(e) => setIngredientName(e.target.value)}
-                />
-              </div>
+            <div className="space-y-2">
+              <div className="grid grid-cols-[1fr_8rem] gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="ingredient">Ingredient</Label>
 
-              <div className="space-y-2">
-                <Label htmlFor="quantity">Quantity</Label>
-                <Input
-                  id="quantity"
-                  placeholder="3 or 200ml"
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="mt-2 w-fit"
-              onClick={addIngredient}
-            >
-              + Add Ingredient
-            </Button>
-          </div>
-
-          <div className="space-y-2">
-            {recipeIngredients.map((ingredient, index) => (
-              <div
-                key={index}
-                className="flex items-center justify-between rounded-lg border bg-muted px-4 py-2 text-sm"
-              >
-                <div>
-                  <span className="font-medium">{ingredient.name}</span>
-                  <span className="text-muted-foreground">
-                    {" "}
-                    — {ingredient.quantity}
-                  </span>
+                  <Controller
+                    name="ingredientName"
+                    control={form.control}
+                    render={({ field }) => (
+                      <Input
+                        {...field}
+                        id="ingredient"
+                        placeholder="Example: Eggs"
+                      />
+                    )}
+                  />
                 </div>
 
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-destructive hover:text-destructive"
-                  onClick={() => {
-                    setRecipeIngredients(
-                      recipeIngredients.filter((_, i) => i !== index),
-                    );
-
-                    if (mode === "edit") {
-                      setNewIngredients(
-                        newIngredients.filter((_, i) => i !== index),
-                      );
-                    }
-                  }}
-                >
-                  Remove
-                </Button>
+                <div className="space-y-2">
+                  <Label htmlFor="quantity">Quantity</Label>
+                  <Controller
+                    name="quantity"
+                    control={form.control}
+                    render={({ field }) => (
+                      <Input
+                        {...field}
+                        id="quantity"
+                        placeholder="3 or 200ml"
+                      />
+                    )}
+                  />
+                </div>
               </div>
-            ))}
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="image">Image</Label>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="mt-2 w-fit"
+                onClick={addIngredient}
+              >
+                + Add Ingredient
+              </Button>
+            </div>
 
-            <Input
-              id="image"
-              type="file"
-              accept="image/*"
-              onChange={(e) => setImage(e.target.files?.[0] || null)}
-            />
+            <div className="space-y-2">
+              {fields.map((ingredient, index) => (
+                <div
+                  key={ingredient.id}
+                  className="flex items-center justify-between rounded-lg border bg-muted px-4 py-2 text-sm"
+                >
+                  <div>
+                    <span className="font-medium">{ingredient.name}</span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      — {ingredient.quantity}
+                    </span>
+                  </div>
 
-            {imagePreview ? (
-              <img
-                src={imagePreview}
-                alt="preview"
-                className="mt-3 h-52 w-full rounded-xl object-cover"
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => remove(index)}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              ))}
+            </div>
+
+            {form.formState.errors.ingredients && (
+              <FieldError errors={[form.formState.errors.ingredients]} />
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="image">Image</Label>
+
+              <Input
+                id="image"
+                type="file"
+                accept="image/*"
+                onChange={(e) => setImage(e.target.files?.[0] || null)}
               />
-            ) : (
-              existingImage && (
+
+              {imagePreview ? (
                 <img
-                  src={`${API_URL}${existingImage}`}
-                  alt="recipe"
+                  src={imagePreview}
+                  alt="preview"
                   className="mt-3 h-52 w-full rounded-xl object-cover"
                 />
-              )
-            )}
+              ) : (
+                existingImage && (
+                  <img
+                    src={`${API_URL}${existingImage}`}
+                    alt="recipe"
+                    className="mt-3 h-52 w-full rounded-xl object-cover"
+                  />
+                )
+              )}
+            </div>
           </div>
-        </div>
 
-        <DialogFooter className="mt-4 gap-3">
-          <Button variant="outline" disabled={isSaving} onClick={onClose}>
-            Cancel
-          </Button>
+          <DialogFooter className="mt-4 gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSaving}
+              onClick={onClose}
+            >
+              Cancel
+            </Button>
 
-          <Button
-            disabled={isSaving}
-            onClick={mode === "edit" ? handleUpdateRecipe : handleCreateRecipe}
-          >
-            {isSaving
-              ? "Saving..."
-              : mode === "edit"
-                ? "Update Recipe"
-                : "Create Recipe"}
-          </Button>
-        </DialogFooter>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving
+                ? "Saving..."
+                : mode === "edit"
+                  ? "Update Recipe"
+                  : "Create Recipe"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

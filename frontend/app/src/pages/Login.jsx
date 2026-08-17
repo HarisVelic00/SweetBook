@@ -1,8 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useState } from "react";
 import { API_URL } from "../api/api";
 import { Mail, Lock, LogIn } from "lucide-react";
-
 import {
   Card,
   CardContent,
@@ -10,23 +8,33 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+
+const loginSchema = z.object({
+  email: z.email({
+    error: "Please enter a valid email.",
+  }),
+  password: z.string().min(1, "Password is required."),
+});
 
 function Login() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
 
-  async function handleLogin() {
-    if (!email || !password) {
-      toast.error("Please enter both email and password.");
-      return;
-    }
+  const form = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
 
+  async function handleLogin(values) {
     try {
       const response = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
@@ -34,8 +42,8 @@ function Login() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          email,
-          password,
+          email: values.email,
+          password: values.password,
         }),
       });
 
@@ -68,44 +76,66 @@ function Login() {
           <CardTitle className="text-3xl text-center">Welcome</CardTitle>
         </CardHeader>
 
-        <CardContent className="space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="email" className="flex items-center gap-2">
-              <Mail className="h-4 w-4" />
-              Email
-            </Label>
+        <form onSubmit={form.handleSubmit(handleLogin)}>
+          <CardContent className="space-y-5">
+            <Controller
+              name="email"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="email">
+                    <Mail className="h-4 w-4" />
+                    Email
+                  </FieldLabel>
 
-            <Input
-              className="h-12 text-base"
-              id="email"
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+                  <Input
+                    {...field}
+                    id="email"
+                    type="email"
+                    placeholder="Enter your email"
+                    className="h-12 text-base"
+                    aria-invalid={fieldState.invalid}
+                  />
+
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
             />
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="password" className="flex items-center gap-2">
-              <Lock className="h-4 w-4" />
-              Password
-            </Label>
+            <Controller
+              name="password"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="password">
+                    <Lock className="h-4 w-4" />
+                    Password
+                  </FieldLabel>
 
-            <Input
-              className="h-12 text-base"
-              id="password"
-              type="password"
-              placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+                  <Input
+                    {...field}
+                    id="password"
+                    type="password"
+                    placeholder="Enter your password"
+                    className="h-12 text-base"
+                    aria-invalid={fieldState.invalid}
+                  />
+
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
             />
-          </div>
 
-          <Button className="w-full gap-2" onClick={handleLogin}>
-            <LogIn className="h-5 w-5" />
-            Sign in
-          </Button>
-        </CardContent>
+            <Button type="submit" className="w-full gap-2">
+              <LogIn className="h-5 w-5" />
+              Sign in
+            </Button>
+          </CardContent>
+        </form>
 
         <CardFooter className="justify-center">
           <p className="text-sm text-muted-foreground">
