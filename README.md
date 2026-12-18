@@ -27,14 +27,17 @@ A recipe app for cakes and desserts. Browse and search recipes, change the numbe
 
 ## Who can do what
 
-| Action                                                          | Anyone | Logged in | Admin |
-| --------------------------------------------------------------- | :----: | :-------: | :---: |
-| Read recipes, comments, categories, ingredients                 |   x    |     x     |   x   |
-| Create recipes, rate, favorite, comment, use the shopping list  |        |     x     |   x   |
-| Edit or delete a recipe, its photo and ingredients              |        |  owner    | owner |
-| Add an ingredient name while writing a recipe                   |        |     x     |   x   |
-| Create, rename or delete categories, rename or delete ingredients |      |           |   x   |
-| Delete someone else's comment                                   |        |           |   x   |
+The web app asks for a login on every page except login and register. The table below describes the **API**: recipes, comments, categories and ingredients can be read without a token, everything else needs one.
+
+| Action                                                            | No login | Logged in | Admin |
+| ----------------------------------------------------------------- | :------: | :-------: | :---: |
+| Read recipes, comments, categories, ingredients                   |    x     |     x     |   x   |
+| Create recipes, rate, favorite, comment, use the shopping list    |          |     x     |   x   |
+| Edit or delete a recipe, its photo and ingredients                |          |   owner   | owner |
+| Add an ingredient name while writing a recipe                     |          |     x     |   x   |
+| Delete your own comment                                           |          |     x     |   x   |
+| Create, rename or delete categories, rename or delete ingredients |          |           |   x   |
+| Delete someone else's comment                                     |          |           |   x   |
 
 New accounts are always normal users. An admin is created from the command line (see below) or comes with the demo data.
 
