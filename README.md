@@ -169,7 +169,3 @@ They cover registration and login, the permission rules (who can edit or delete 
 - Scaling a whole-number ingredient can give odd amounts (`3 eggs` for 10 servings becomes `3 3/4`). Round it yourself.
 - Images are stored on the local disk. A real deployment would use object storage.
 - There is no email verification or password reset.
-
-## License
-
-MIT, see [LICENSE](LICENSE).
