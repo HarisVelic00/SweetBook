@@ -1,7 +1,7 @@
-from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy import Column, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import relationship
+
 from app.core.database import Base
-from sqlalchemy import UniqueConstraint
 
 
 class RecipeIngredient(Base):

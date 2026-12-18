@@ -1,50 +1,27 @@
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+
 from app.models.user import User
-from app.schemas.user import UserCreate, UserUpdate
 
 
-def create_user(db: Session, user: UserCreate):
-    db_user = User(
-        username=user.username, email=user.email, password_hash=user.password
+def get_user_by_email(db: Session, email: str) -> User | None:
+    return db.scalar(select(User).where(func.lower(User.email) == email.lower()))
+
+
+def get_user_by_username(db: Session, username: str) -> User | None:
+    return db.scalar(select(User).where(func.lower(User.username) == username.lower()))
+
+
+def create_user(
+    db: Session, username: str, email: str, password_hash: str, is_admin: bool = False
+) -> User:
+    user = User(
+        username=username,
+        email=email.lower(),
+        password_hash=password_hash,
+        is_admin=is_admin,
     )
-
-    db.add(db_user)
+    db.add(user)
     db.commit()
-    db.refresh(db_user)
-
-    return db_user
-
-
-def get_users(db: Session):
-    return db.query(User).all()
-
-
-def get_user_by_id(db: Session, user_id: int):
-    return db.query(User).filter(User.id == user_id).first()
-
-
-def update_user(db: Session, user_id: int, user: UserUpdate):
-    db_user = get_user_by_id(db, user_id)
-
-    if db_user is None:
-        return None
-
-    db_user.username = user.username
-    db_user.email = user.email
-
-    db.commit()
-    db.refresh(db_user)
-
-    return db_user
-
-
-def delete_user(db: Session, user_id: int):
-    db_user = get_user_by_id(db, user_id)
-
-    if db_user is None:
-        return None
-
-    db.delete(db_user)
-    db.commit()
-
-    return db_user
+    db.refresh(user)
+    return user

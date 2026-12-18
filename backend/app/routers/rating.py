@@ -1,30 +1,31 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.user import User
-from app.schemas.rating import RatingsCreate, RatingResponse, RatingUpdate
 from app.crud import rating as crud
+from app.models.user import User
+from app.routers.recipe import get_recipe_or_404
+from app.schemas.rating import RatingResponse, RatingsCreate, RatingUpdate
 
 router = APIRouter(prefix="/rating", tags=["Ratings"])
 
 
-@router.post("/", response_model=RatingResponse)
+@router.post("/", response_model=RatingResponse, status_code=201)
 def create_rating(
     rating: RatingsCreate,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
 
-    try:
-        db_rating = crud.create_rating(db=db, rating=rating, user_id=current_user.id)
-        return db_rating
+    get_recipe_or_404(db, rating.recipe_id)
 
+    try:
+        return crud.create_rating(db=db, rating=rating, user_id=current_user.id)
     except IntegrityError:
         db.rollback()
-
-    raise HTTPException(status_code=400, detail="You already rated this recipe")
+        raise HTTPException(status_code=400, detail="You already rated this recipe")
 
 
 @router.get("/me", response_model=list[RatingResponse])
@@ -36,6 +37,7 @@ def get_my_ratings(
 
 @router.get("/recipe/{recipe_id}/average")
 def get_average_rating(recipe_id: int, db: Session = Depends(get_db)):
+    get_recipe_or_404(db, recipe_id)
     return crud.get_recipe_average(db=db, recipe_id=recipe_id)
 
 

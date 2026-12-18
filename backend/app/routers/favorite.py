@@ -1,25 +1,29 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.crud import favorite as crud
 from app.models.user import User
+from app.routers.recipe import get_recipe_or_404
 from app.schemas.favorite import (
     FavoriteCreate,
-    FavoriteResponse,
     FavoriteDeleteResponse,
+    FavoriteResponse,
 )
-from app.crud import favorite as crud
 
 router = APIRouter(prefix="/favorites", tags=["Favorites"])
 
 
-@router.post("/", response_model=FavoriteResponse)
+@router.post("/", response_model=FavoriteResponse, status_code=201)
 def create_favorite(
     favorite: FavoriteCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+
+    get_recipe_or_404(db, favorite.recipe_id)
 
     try:
         db_favorite = crud.create_favorite(
@@ -43,6 +47,7 @@ def get_my_favorites(
 
 @router.get("/recipe/{recipe_id}/count")
 def get_favorite_count(recipe_id: int, db: Session = Depends(get_db)):
+    get_recipe_or_404(db, recipe_id)
     return crud.get_favorite_count(db, recipe_id)
 
 

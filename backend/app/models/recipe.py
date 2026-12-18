@@ -1,6 +1,6 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
-from sqlalchemy import func
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import relationship
+
 from app.core.database import Base
 
 
@@ -14,6 +14,8 @@ class Recipe(Base):
     description = Column(Text, nullable=True)
 
     instructions = Column(Text, nullable=False)
+
+    servings = Column(Integer, nullable=False, server_default="4")
 
     category_id = Column(Integer, ForeignKey("categories.id"), nullable=False)
 
@@ -59,3 +61,17 @@ class Recipe(Base):
     @property
     def category_name(self):
         return self.category.name
+
+    @property
+    def average_rating(self):
+        if not self.ratings:
+            return 0.0
+        return round(sum(r.value for r in self.ratings) / len(self.ratings), 1)
+
+    @property
+    def rating_count(self):
+        return len(self.ratings)
+
+    @property
+    def favorite_count(self):
+        return len(self.favorites)

@@ -1,13 +1,13 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class RecipeIngredientCreate(BaseModel):
     ingredient_id: int
-    quantity: str | None = None
+    quantity: str | None = Field(default=None, max_length=100)
 
 
 class RecipeIngredientUpdate(BaseModel):
-    quantity: str | None = None
+    quantity: str | None = Field(default=None, max_length=100)
 
 
 class RecipeIngredientResponse(BaseModel):
@@ -17,5 +17,4 @@ class RecipeIngredientResponse(BaseModel):
     ingredient_name: str
     quantity: str | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

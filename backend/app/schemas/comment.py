@@ -1,10 +1,16 @@
 from datetime import datetime
-from pydantic import BaseModel
-from app.schemas.user import UserResponse
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CommentCreate(BaseModel):
-    text: str
+    text: str = Field(min_length=1, max_length=500)
+
+
+class CommentUser(BaseModel):
+    username: str
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CommentResponse(BaseModel):
@@ -15,12 +21,4 @@ class CommentResponse(BaseModel):
     recipe_id: int
     user: CommentUser
 
-    class Config:
-        from_attributes: True
-
-
-class CommentUser(BaseModel):
-    username: str
-
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

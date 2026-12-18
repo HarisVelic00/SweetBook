@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+
 from app.models.recipe_ingredient import RecipeIngredient
 from app.schemas.recipe_ingredient import RecipeIngredientCreate, RecipeIngredientUpdate
 
@@ -68,4 +69,4 @@ def delete_recipe_ingredient(db: Session, recipe_ingredient_id: int):
     db.delete(db_recipe_ingredient)
     db.commit()
 
-    return db_recipe_ingredient
+    return True

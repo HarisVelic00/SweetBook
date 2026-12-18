@@ -1,5 +1,7 @@
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
+
 from app.models.favorite import Favorite
+from app.models.recipe import Recipe
 from app.schemas.favorite import FavoriteCreate
 
 
@@ -18,8 +20,17 @@ def get_user_favorites(db: Session, user_id: int):
 
     return (
         db.query(Favorite)
-        .options(joinedload(Favorite.recipe))
+        .options(
+            joinedload(Favorite.recipe).options(
+                selectinload(Recipe.ingredients),
+                selectinload(Recipe.images),
+                selectinload(Recipe.ratings),
+                selectinload(Recipe.favorites),
+                selectinload(Recipe.category),
+            )
+        )
         .filter(Favorite.user_id == user_id)
+        .order_by(Favorite.created_at.desc(), Favorite.id.desc())
         .all()
     )
 

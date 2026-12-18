@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:17
+    container_name: sweetbook-db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: SweetBook
+    ports:
+      - "5432:5432"
+    volumes:
+      - sweetbook-data:/var/lib/postgresql/data
+
+volumes:
+  sweetbook-data:

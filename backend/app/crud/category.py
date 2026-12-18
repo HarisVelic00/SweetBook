@@ -1,47 +1,36 @@
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+
 from app.models.category import Category
-from app.schemas.category import CategoryCreate, CategoryUpdate
 
 
-def create_category(db: Session, category: CategoryCreate):
-    db_category = Category(name=category.name)
+def get_categories(db: Session) -> list[Category]:
+    return list(db.scalars(select(Category).order_by(Category.name)).all())
 
-    db.add(db_category)
+
+def get_category_by_id(db: Session, category_id: int) -> Category | None:
+    return db.get(Category, category_id)
+
+
+def get_category_by_name(db: Session, name: str) -> Category | None:
+    return db.scalar(select(Category).where(func.lower(Category.name) == name.lower()))
+
+
+def create_category(db: Session, name: str) -> Category:
+    category = Category(name=name.strip())
+    db.add(category)
     db.commit()
-    db.refresh(db_category)
-
-    return db_category
-
-
-def get_categories(db: Session):
-    return db.query(Category).all()
+    db.refresh(category)
+    return category
 
 
-def get_category_by_id(db: Session, category_id: int):
-    return db.query(Category).filter(Category.id == category_id).first()
-
-
-def update_category(db: Session, category_id: int, category: CategoryUpdate):
-    db_category = get_category_by_id(db, category_id)
-
-    if db_category is None:
-        return None
-
-    db_category.name = category.name
-
+def update_category(db: Session, category: Category, name: str) -> Category:
+    category.name = name.strip()
     db.commit()
-    db.refresh(db_category)
+    db.refresh(category)
+    return category
 
-    return db_category
 
-
-def delete_category(db: Session, category_id: int):
-    db_category = get_category_by_id(db, category_id)
-
-    if db_category is None:
-        return None
-
-    db.delete(db_category)
+def delete_category(db: Session, category: Category) -> None:
+    db.delete(category)
     db.commit()
-
-    return db_category

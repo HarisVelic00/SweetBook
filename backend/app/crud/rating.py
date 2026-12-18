@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+
 from app.models.rating import Rating
 from app.schemas.rating import RatingsCreate, RatingUpdate
 

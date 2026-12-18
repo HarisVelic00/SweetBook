@@ -1,5 +1,7 @@
 from datetime import datetime
-from pydantic import BaseModel
+
+from pydantic import BaseModel, ConfigDict
+
 from app.schemas.recipe import RecipeResponse
 
 
@@ -14,8 +16,7 @@ class FavoriteResponse(BaseModel):
     created_at: datetime
     recipe: RecipeResponse
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class FavoriteDeleteResponse(BaseModel):
@@ -24,5 +25,4 @@ class FavoriteDeleteResponse(BaseModel):
     recipe_id: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

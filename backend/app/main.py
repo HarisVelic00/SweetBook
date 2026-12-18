@@ -1,50 +1,59 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-import os
 
+from app.core.config import settings
+from app.core.uploads import upload_path
 from app.routers import (
-    users,
     auth,
-    profile,
-    recipe,
-    comment,
     category,
+    comment,
     favorite,
-    rating,
     ingredient,
-    recipe_ingredient,
+    profile,
+    rating,
+    recipe,
     recipe_image,
+    recipe_ingredient,
+    shopping_list,
 )
 
-app = FastAPI()
 
-import os
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if settings.seed_demo_data:
+        from app.db.seed import seed_demo_data
 
-os.makedirs("uploads/recipes", exist_ok=True)
+        seed_demo_data()
+    yield
 
 
-app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+app = FastAPI(title="SweetBook API", lifespan=lifespan)
+
+upload_path()  # make sure the upload folder exists before it is mounted
+app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.include_router(auth.router)
-app.include_router(users.router)
-app.include_router(profile.router)
-app.include_router(category.router)
-app.include_router(ingredient.router)
-app.include_router(recipe.router)
-app.include_router(recipe_ingredient.router)
-app.include_router(recipe_image.router)
-app.include_router(comment.router)
-app.include_router(rating.router)
-app.include_router(favorite.router)
+for module in (
+    auth,
+    profile,
+    category,
+    ingredient,
+    recipe,
+    recipe_ingredient,
+    recipe_image,
+    comment,
+    rating,
+    favorite,
+    shopping_list,
+):
+    app.include_router(module.router)

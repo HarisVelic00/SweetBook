@@ -1,43 +1,33 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+
 from app.core.database import get_db
-from app.core.security import hash_password, verify_password, create_access_token
-from app.models.user import User
-from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse
+from app.core.security import create_access_token, hash_password, verify_password
+from app.crud import user as crud
+from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
-@router.post("/register")
-def register(user: RegisterRequest, db: Session = Depends(get_db)):
-    existing_user = db.query(User).filter(User.email == user.email).first()
-
-    if existing_user:
+@router.post("/register", status_code=status.HTTP_201_CREATED)
+def register(data: RegisterRequest, db: Session = Depends(get_db)):
+    if crud.get_user_by_email(db, data.email):
         raise HTTPException(status_code=400, detail="Email already exists")
 
-    new_user = User(
-        username=user.username,
-        email=user.email,
-        password_hash=hash_password(user.password),
-    )
+    if crud.get_user_by_username(db, data.username):
+        raise HTTPException(status_code=400, detail="Username already taken")
 
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    crud.create_user(db, data.username, data.email, hash_password(data.password))
 
     return {"message": "User created successfully"}
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(user: LoginRequest, db: Session = Depends(get_db)):
-    db_user = db.query(User).filter(User.email == user.email).first()
+def login(data: LoginRequest, db: Session = Depends(get_db)):
+    user = crud.get_user_by_email(db, data.email)
 
-    if not db_user:
+    # Same message for both cases, so the API does not reveal which emails exist.
+    if user is None or not verify_password(data.password, user.password_hash):
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
-    if not verify_password(user.password, db_user.password_hash):
-        raise HTTPException(status_code=400, detail="Invalid credentials")
-
-    token = create_access_token({"sub": str(db_user.id)})
-
-    return {"access_token": token, "token_type": "bearer"}
+    return {"access_token": create_access_token(user.id), "token_type": "bearer"}

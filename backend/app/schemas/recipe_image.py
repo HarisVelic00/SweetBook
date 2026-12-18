@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class RecipeImageCreate(BaseModel):
@@ -10,5 +10,4 @@ class RecipeImageResponse(BaseModel):
     url: str
     recipe_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

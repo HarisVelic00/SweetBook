@@ -1,127 +1,175 @@
 # SweetBook
 
-SweetBook is an app for cake and dessert recipes.
+A recipe app for cakes and desserts. Browse and search recipes, change the number of servings and watch the ingredient amounts adjust, save favorites, rate and comment, and send a recipe's ingredients to a shopping list.
 
-## Requirements
+[![CI](https://github.com/HarisVelic00/SweetBook/actions/workflows/ci.yml/badge.svg)](https://github.com/HarisVelic00/SweetBook/actions/workflows/ci.yml)
 
-Before starting, install:
+> Portfolio project. The demo recipes are made up, and the demo pictures are simple generated placeholders.
 
-- Python 3.14+
-- Node.js
-- npm
-- GitHub Desktop (optional)
-- PostgreSQL
+![Recipes](images/recipes.png)
 
----
+## Features
 
-# Download the Project
+- Search recipes by title, description or category, filter by category and sort by newest, rating, most saved or title
+- Servings scaler: change the number of servings on a recipe and every amount is recalculated (`200 g`, `1 1/2 cups` and `3-4 tbsp` all work, text like `a pinch` stays as it is)
+- Shopping list: add all ingredients of a recipe at the amount you scaled to, tick items off, remove them
+- Create, edit and delete your own recipes, with ingredients and a photo
+- Ratings (1 to 5 stars), favorites and comments
+- Registration and login with JWT tokens, passwords hashed with Argon2
+- Admins manage categories and shared ingredients, and can remove any comment
+- Works on phones: the menu is a drawer that slides in from the side
 
-Download the project from GitHub:
+| Servings scaler                     | Shopping list                         |
+| ----------------------------------- | ------------------------------------- |
+| ![Servings scaler](images/servings.png) | ![Shopping list](images/shopping-list.png) |
 
-1. Click **Code → Download ZIP** and extract it.
+<img src="images/mobile.png" width="260" alt="Mobile menu">
 
-or
+## Who can do what
 
-2. Open GitHub Desktop and clone the repository.
+| Action                                                          | Anyone | Logged in | Admin |
+| --------------------------------------------------------------- | :----: | :-------: | :---: |
+| Read recipes, comments, categories, ingredients                 |   x    |     x     |   x   |
+| Create recipes, rate, favorite, comment, use the shopping list  |        |     x     |   x   |
+| Edit or delete a recipe, its photo and ingredients              |        |  owner    | owner |
+| Add an ingredient name while writing a recipe                   |        |     x     |   x   |
+| Create, rename or delete categories, rename or delete ingredients |      |           |   x   |
+| Delete someone else's comment                                   |        |           |   x   |
 
-Open the project folder.
+New accounts are always normal users. An admin is created from the command line (see below) or comes with the demo data.
 
----
+## Tech stack
 
-# Backend Setup
+| Part     | Technologies                                                          |
+| -------- | --------------------------------------------------------------------- |
+| Backend  | Python, FastAPI, SQLAlchemy, Alembic, Pydantic, PostgreSQL            |
+| Frontend | React, Vite, Tailwind CSS, shadcn/ui, React Router, React Hook Form, Zod |
+| Tooling  | uv, Docker Compose, pytest, Vitest, ESLint, Ruff, GitHub Actions      |
 
-Open a terminal inside the project folder.
+## Getting started
 
-Make sure PostgreSQL is installed and running before starting the backend.
+You need Python 3.13 or newer, [uv](https://docs.astral.sh/uv/), Node.js 22 or newer and Docker Desktop.
 
-Go to the backend folder:
+### 1. Start the database
 
-```cmd
+```bash
+docker compose up -d
+```
+
+This starts PostgreSQL 17 on port 5432. The credentials in `compose.yaml` are for local development only.
+
+### 2. Backend
+
+```bash
 cd backend
+cp .env.example .env        # Windows: copy .env.example .env
 ```
 
-Create a virtual environment:
+Open `.env` and set `SECRET_KEY` to a long random value:
 
-```cmd
-python -m venv venv
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Activate the virtual environment:
+Then install, create the tables and start the API:
 
-```cmd
-venv\Scripts\activate
+```bash
+uv sync
+uv run python -m alembic upgrade head
+uv run python -m uvicorn app.main:app --reload
 ```
 
-Install required packages:
+The API runs on http://localhost:8000 and its documentation on http://localhost:8000/docs.
 
-```cmd
-pip install -r requirements.txt
-```
+### 3. Frontend
 
-Start the backend server:
-
-```cmd
-uvicorn app.main:app --reload
-```
-
-The backend server should now be running.
-
----
-
-# Frontend Setup
-
-Open another terminal.
-
-Go to the frontend application folder:
-
-```cmd
-cd frontend/app
-```
-
-Install dependencies:
-
-```cmd
+```bash
+cd frontend
+cp .env.example .env        # Windows: copy .env.example .env
 npm install
-```
-
-Start the frontend:
-
-```cmd
 npm run dev
 ```
 
-The frontend application should now be running.
+Open http://localhost:5173.
 
----
+### 4. Demo data
 
-# Project Structure
+With `SEED_DEMO_DATA=true` in `backend/.env` (it is in `.env.example`), the first start fills an **empty** database with 8 recipes with pictures, ratings, favorites and comments. If the database already has users, nothing is added. You can also run it by hand with `uv run python -m scripts.seed_demo`.
 
-The project is organized into separate backend and frontend applications:
+| Email               | Role  | Password       |
+| ------------------- | ----- | -------------- |
+| `admin@example.com` | Admin | `Password123!` |
+| `maria@example.com` | User  | `Password123!` |
+| `tom@example.com`   | User  | `Password123!` |
+
+Do not enable this on a real server, because these accounts have a public password. The setting is off unless you turn it on.
+
+To start again with only the demo data, remove the database volume and repeat steps 1 and 2:
+
+```bash
+docker compose down -v
+```
+
+### 5. Create your own admin (optional)
+
+```bash
+cd backend
+uv run python -m scripts.create_admin myadmin me@example.com
+```
+
+## How the servings scaler works
+
+Ingredient amounts are stored as text (`"1 1/2 cups"`), because that is how people write recipes. `frontend/src/lib/scale.js` reads the number at the start of the text, multiplies it and writes it back, using simple fractions where they fit (`0.33` becomes `1/3`) and whole numbers for large amounts. The unit and any other words are kept. The logic has its own tests in `scale.test.js`.
+
+Scaling only happens in the browser. The server stores the original recipe, and the shopping list stores the scaled text that was added.
+
+## Tests
+
+The backend tests use a real PostgreSQL database and create the tables with the Alembic migrations, so the migrations are tested too. Create a separate test database once, then run the tests:
+
+```bash
+docker exec -it sweetbook-db psql -U admin -c 'CREATE DATABASE "SweetBook_test"'
+cd backend
+uv run python -m pytest
+```
+
+They cover registration and login, the permission rules (who can edit or delete what), recipe search, filters and sorting, ratings, favorites, comments, image uploads (including bad files), the shopping list and the demo data. The frontend is checked with `npm test` (the scaler), `npm run lint` and `npm run build`. GitHub Actions runs all of it on every push, with the backend on Python 3.13, 3.14 and 3.15.
+
+## Security notes
+
+- Passwords are hashed with Argon2, and login gives the same error for a wrong password and an unknown email.
+- Every endpoint that changes data needs a valid token, and the server checks ownership or the admin flag. The frontend hides buttons too, but only for convenience.
+- Uploaded images are checked by their first bytes (JPG, PNG or WebP only), limited to 5 MB and saved under a random name, so the name sent by the browser is never used.
+- The token is kept in `localStorage`. That is simple, but a cross-site scripting bug would expose it. For a real product an `HttpOnly` cookie is the safer choice (this is how my other project, ExpoWebApp, does it).
+- Before deploying: set a real `SECRET_KEY`, add your domain to `CORS_ORIGINS`, use HTTPS and real database credentials, and keep `SEED_DEMO_DATA` off.
+
+## Project structure
 
 ```
-SweetBook/
-│
 ├── backend/
 │   ├── app/
-│   │   ├── main.py
-│   │   └── ...
-│   ├── requirements.txt
-│   └── venv/
-│
-└── frontend/
-    └── app/
-        ├── src/
-        ├── package.json
-        ├── node_modules/
-        └── ...
+│   │   ├── core/        # settings, security (hashing, tokens, admin check), uploads
+│   │   ├── crud/        # database operations
+│   │   ├── db/          # demo data (seed.py)
+│   │   ├── models/      # SQLAlchemy models
+│   │   ├── routers/     # API endpoints
+│   │   └── schemas/     # request and response models
+│   ├── alembic/         # migrations
+│   ├── scripts/         # create_admin.py, seed_demo.py
+│   ├── seed_images/     # generated placeholder pictures for the demo recipes
+│   └── tests/
+├── frontend/
+│   └── src/             # pages, components, api helper, lib/scale.js
+├── .github/workflows/   # CI
+└── compose.yaml         # PostgreSQL
 ```
 
----
+## Known limits
 
-# Notes
+- Scaling a whole-number ingredient can give odd amounts (`3 eggs` for 10 servings becomes `3 3/4`). Round it yourself.
+- Images are stored on the local disk. A real deployment would use object storage.
+- There is no email verification or password reset.
 
-- The `venv` folder is not included in the repository and must be created after downloading the project.
-- The `node_modules` folder is not included in the repository and must be recreated using `npm install`.
-- The `.env` file containing private information is not included in the repository. Create your own `.env` file if required.
-- The backend entry point is located inside the `app` folder, so the backend must be started using `uvicorn app.main:app --reload`.
-- The frontend application is located inside `frontend/app`, so npm commands must be executed from that folder.
+## License
+
+MIT, see [LICENSE](LICENSE).
