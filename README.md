@@ -6,10 +6,11 @@ A recipe app for cakes and desserts. Browse and search recipes, change the numbe
 
 > Portfolio project. The demo recipes are made up, and the demo pictures are simple generated placeholders.
 
-<p align="center">
-  <img src="images/recipes.png" width="100%" alt="Recipes page"><br>
-  <sub>Recipes: search, category filter and sorting</sub>
-</p>
+<table>
+  <tr>
+    <td align="center"><img src="images/recipes.png" width="100%" alt="Recipes page"><br><sub>Recipes: search, category filter and sorting</sub></td>
+  </tr>
+</table>
 
 ## Features
 
@@ -29,10 +30,11 @@ A recipe app for cakes and desserts. Browse and search recipes, change the numbe
   </tr>
 </table>
 
-<p align="center">
-  <img src="images/mobile.png" width="260" alt="Mobile menu"><br>
-  <sub>On a phone the menu is a drawer</sub>
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><img src="images/mobile.png" width="260" alt="Mobile menu"><br><sub>On a phone the menu is a drawer</sub></td>
+  </tr>
+</table>
 
 ## Who can do what
 
