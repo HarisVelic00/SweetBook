@@ -6,7 +6,10 @@ A recipe app for cakes and desserts. Browse and search recipes, change the numbe
 
 > Portfolio project. The demo recipes are made up, and the demo pictures are simple generated placeholders.
 
-![Recipes](images/recipes.png)
+<p align="center">
+  <img src="images/recipes.png" width="100%" alt="Recipes page"><br>
+  <sub>Recipes: search, category filter and sorting</sub>
+</p>
 
 ## Features
 
@@ -19,11 +22,17 @@ A recipe app for cakes and desserts. Browse and search recipes, change the numbe
 - Admins manage categories and shared ingredients, and can remove any comment
 - Works on phones: the menu is a drawer that slides in from the side
 
-| Servings scaler                     | Shopping list                         |
-| ----------------------------------- | ------------------------------------- |
-| ![Servings scaler](images/servings.png) | ![Shopping list](images/shopping-list.png) |
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="images/servings.png" width="100%" alt="Servings scaler"><br><sub>Servings scaler</sub></td>
+    <td width="50%" align="center"><img src="images/shopping-list.png" width="100%" alt="Shopping list"><br><sub>Shopping list</sub></td>
+  </tr>
+</table>
 
-<img src="images/mobile.png" width="260" alt="Mobile menu">
+<p align="center">
+  <img src="images/mobile.png" width="260" alt="Mobile menu"><br>
+  <sub>On a phone the menu is a drawer</sub>
+</p>
 
 ## Who can do what
 
@@ -172,3 +181,7 @@ They cover registration and login, the permission rules (who can edit or delete 
 - Scaling a whole-number ingredient can give odd amounts (`3 eggs` for 10 servings becomes `3 3/4`). Round it yourself.
 - Images are stored on the local disk. A real deployment would use object storage.
 - There is no email verification or password reset.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
